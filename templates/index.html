@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>员工工时统计系统 - 月度排行榜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .refresh-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 公告栏样式 */
+        .announcement-box {
+            background: linear-gradient(135deg, #fff9e6 0%, #fff3cd 100%);
+            border-left: 5px solid #ffc107;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .announcement-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #ffc107;
+        }
+
+        .announcement-header h3 {
+            font-size: 18px;
+            color: #856404;
+        }
+
+        .announcement-content {
+            color: #856404;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .announcement-content p {
+            margin-bottom: 10px;
+        }
+
+        .announcement-content ul {
+            margin-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        .announcement-content li {
+            margin-bottom: 5px;
+        }
+
+        .announcement-date {
+            margin-top: 15px;
+            text-align: right;
+            font-size: 12px;
+            color: #b38f00;
+            border-top: 1px dashed #ffc107;
+            padding-top: 10px;
+        }
+
+        /* 统计卡片 */
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .card-title {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .card-unit {
+            font-size: 12px;
+            color: #999;
+            margin-left: 5px;
+        }
+
+        .card-negative {
+            color: #e74c3c;
+        }
+
+        .card-positive {
+            color: #27ae60;
+        }
+
+        /* 表格样式 */
+        .table-wrapper {
+            background: white;
+            border-radius: 15px;
+            overflow-x: auto;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        thead {
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        th {
+            padding: 15px 12px;
+            text-align: center;
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        .rank {
+            font-weight: bold;
+        }
+
+        .rank-1 {
+            color: #ffd700;
+            font-size: 20px;
+        }
+
+        .rank-2 {
+            color: #c0c0c0;
+            font-size: 18px;
+        }
+
+        .rank-3 {
+            color: #cd7f32;
+            font-size: 16px;
+        }
+
+        .progress-bar-container {
+            width: 100px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 6px;
+            margin: 5px auto 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 0.5s;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-late {
+            background: #fee;
+            color: #e74c3c;
+        }
+
+        .badge-early {
+            background: #fff3e0;
+            color: #f39c12;
+        }
+
+        .badge-miss {
+            background: #f0f0f0;
+            color: #999;
+        }
+
+        .badge-absent {
+            background: #ffe0e0;
+            color: #c0392b;
+        }
+
+        .overtime-positive {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .overtime-negative {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .loading, .error {
+            text-align: center;
+            padding: 50px;
+            font-size: 16px;
+        }
+
+        .error {
+            color: #e74c3c;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            th, td {
+                padding: 8px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div>
+                    <h1>📊 员工工时统计系统</h1>
+                    <p>当月工时排行榜 | 工时结余 = 实际工时 - 8小时/天</p>
+                </div>
+                <button class="refresh-btn" onclick="refreshData()">🔄 刷新数据</button>
+            </div>
+        </div>
+
+        <!-- 公告栏 -->
+        <div class="announcement-box">
+            <div class="announcement-header">
+                <span style="font-size: 24px;">📢</span>
+                <h3>最新公告</h3>
+            </div>
+            <div class="announcement-content" id="announcementContent">
+                <p>📌 <strong>【重要通知】</strong> 请全体员工严格遵守考勤制度，按时打卡。</p>
+                <p>📌 本月考勤统计周期：当月1日至月底，请大家及时核对个人考勤数据。</p>
+                <p>📌 如有考勤异常，请于3个工作日内联系人事部门处理。</p>
+                <ul>
+                    <li>✅ 正常打卡：9:00前上班，18:00后下班</li>
+                    <li>⚠️ 迟到/早退：将影响月度绩效评定</li>
+                    <li>❌ 旷工：连续旷工3天按自动离职处理</li>
+                </ul>
+                <div class="announcement-date">
+                    发布时间：2026年4月1日 | 人力资源部
+                </div>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-cards">
+            <div class="card">
+                <div class="card-title">📅 统计期间</div>
+                <div class="card-value" id="periodDisplay">加载中...</div>
+            </div>
+            <div class="card">
+                <div class="card-title">⚠️ 迟到总次数</div>
+                <div class="card-value" id="totalLateCount">0</div>
+                <div class="card-unit">次</div>
+            </div>
+            <div class="card">
+                <div class="card-title">🏃 早退总次数</div>
+                <div class="card-value" id="totalEarlyCount">0</div>
+                <div class="card-unit">次</div>
+            </div>
+            <div class="card">
+                <div class="card-title">❓ 未打卡总次数</div>
+                <div class="card-value" id="totalMissCount">0</div>
+                <div class="card-unit">次</div>
+            </div>
+            <div class="card">
+                <div class="card-title">💤 旷工总次数</div>
+                <div class="card-value" id="totalAbsentCount">0</div>
+                <div class="card-unit">次</div>
+            </div>
+            <div class="card">
+                <div class="card-title">💰 全公司工时结余</div>
+                <div class="card-value" id="totalOvertime">0</div>
+                <div class="card-unit">小时</div>
+            </div>
+        </div>
+
+        <!-- 排行榜表格 -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>工号</th>
+                        <th>姓名</th>
+                        <th>部门</th>
+                        <th>平均工时</th>
+                        <th>工作天数</th>
+                        <th>工时结余</th>
+                        <th>迟到</th>
+                        <th>早退</th>
+                        <th>未打卡</th>
+                        <th>旷工</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr>
+                        <td colspan="11" class="loading">⏳ 加载数据中...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="footer">
+            <p>数据更新至 <span id="updateDate"></span> | 工时计算规则：扣除午休(12:00-13:30)和晚餐(17:30-18:00) | 标准工时8小时/天</p>
+            <p style="margin-top: 8px;">📞 考勤咨询：人事部内线 8888 | 数据如有异议请及时反馈</p>
+        </div>
+    </div>
+
+    <script>
+        async function fetchWorkHoursData() {
+            try {
+                const response = await fetch('/api/work_hours_stats');
+                const result = await response.json();
+
+                if (result.success) {
+                    displayData(result);
+                } else {
+                    showError('数据加载失败: ' + (result.error || '未知错误'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError('网络错误，请检查网络连接');
+            }
+        }
+
+        function displayData(result) {
+            const data = result.data;
+            const tbody = document.getElementById('tableBody');
+
+            // 更新卡片
+            document.getElementById('periodDisplay').innerHTML = result.month;
+            document.getElementById('totalLateCount').innerText = result.summary.total_late_count;
+            document.getElementById('totalEarlyCount').innerText = result.summary.total_early_count;
+            document.getElementById('totalMissCount').innerText = result.summary.total_miss_count;
+            document.getElementById('totalAbsentCount').innerText = result.summary.total_absent_count;
+
+            const totalOvertime = result.summary.total_overtime_hours;
+            const overtimeElement = document.getElementById('totalOvertime');
+            overtimeElement.innerText = Math.abs(totalOvertime).toFixed(1);
+            overtimeElement.className = 'card-value ' + (totalOvertime >= 0 ? 'card-positive' : 'card-negative');
+
+            let overtimeUnit = document.querySelector('#totalOvertime').parentElement.querySelector('.card-unit');
+            if (totalOvertime >= 0) {
+                overtimeUnit.innerHTML = '小时 <span style="color:#27ae60;">(盈余)</span>';
+            } else {
+                overtimeUnit.innerHTML = '小时 <span style="color:#e74c3c;">(欠班)</span>';
+            }
+
+            document.getElementById('updateDate').innerText = result.stat_date;
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding: 50px;">暂无数据</td></tr>';
+                return;
+            }
+
+            const maxHours = Math.max(...data.map(item => item.avg_hours), 1);
+
+            tbody.innerHTML = data.map((item, index) => {
+                let rankClass = '';
+                let rankIcon = '';
+                if (index === 0) {
+                    rankClass = 'rank-1';
+                    rankIcon = '🥇';
+                } else if (index === 1) {
+                    rankClass = 'rank-2';
+                    rankIcon = '🥈';
+                } else if (index === 2) {
+                    rankClass = 'rank-3';
+                    rankIcon = '🥉';
+                }
+
+                const progressWidth = (item.avg_hours / maxHours * 100).toFixed(0);
+                const overtimeClass = item.total_overtime_hours >= 0 ? 'overtime-positive' : 'overtime-negative';
+                const overtimeSign = item.total_overtime_hours >= 0 ? '+' : '';
+
+                return `
+                    <tr>
+                        <td class="rank ${rankClass}">${rankIcon} ${index + 1}</td>
+                        <td>${item.employee_id}</td>
+                        <td><strong>${item.employee_name}</strong></td>
+                        <td>${item.department}</td>
+                        <td>
+                            <strong style="color: #667eea;">${item.avg_hours}</strong> 小时
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" style="width: ${progressWidth}%"></div>
+                            </div>
+                        </td>
+                        <td>${item.work_days} 天</td>
+                        <td class="${overtimeClass}">${overtimeSign}${item.total_overtime_hours} 小时</td>
+                        <td><span class="badge badge-late">${item.late_count}</span></td>
+                        <td><span class="badge badge-early">${item.early_count}</span></td>
+                        <td><span class="badge badge-miss">${item.miss_check_count}</span></td>
+                        <td><span class="badge badge-absent">${item.absent_count}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function showError(message) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = `<tr><td colspan="11" class="error">❌ ${message}</td></tr>`;
+        }
+
+        function refreshData() {
+            fetchWorkHoursData();
+        }
+
+        // 页面加载后获取数据，每5分钟自动刷新
+        fetchWorkHoursData();
+        setInterval(refreshData, 300000);
+    </script>
+</body>
+</html>
